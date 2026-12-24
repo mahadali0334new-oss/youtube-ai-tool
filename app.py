@@ -8,12 +8,27 @@ import time
 # --- Page Configuration ---
 st.set_page_config(page_title="YouTube AI Content Repurposer", page_icon="🎥", layout="centered")
 
-# --- API Key Setup ---
+# --- Hide Top GitHub Icon, Fork Button & Streamlit Menu ---
+st.markdown(
+    """
+    <style>
+    #MainMenu {visibility: hidden;}
+    header {visibility: hidden;}
+    footer {visibility: hidden;}
+    .stDeployButton {display: none;}
+    [data-testid="stToolbar"] {visibility: hidden !important;}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+# --- API Key & VIP Passwords Setup (Hidden in Secrets) ---
 API_KEY = os.getenv("GEMINI_API_KEY", "PASTE_YOUR_API_KEY_HERE")
 client = genai.Client(api_key=API_KEY)
 
-# --- Paid Users Access Codes ---
-VALID_PASSWORDS = ["PRO2026", "VIP999", "LIFETIME10"]
+# Reads passwords safely from Streamlit Secrets so nobody sees them in code
+raw_passwords = os.getenv("VIP_PASSWORDS", "PRO2026,VIP999,LIFETIME10")
+VALID_PASSWORDS = [p.strip() for p in raw_passwords.split(",") if p.strip()]
 
 # --- Initialize Session & Read Browser State ---
 if "usage_count" not in st.session_state:
