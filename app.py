@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 import re
@@ -12,10 +13,18 @@ st.set_page_config(
     layout="centered"
 )
 
-# --- Google Search Console Verification Tag ---
-st.markdown(
-    '<meta name="google-site-verification" content="dFfErMOT9idt8ZFMzRU4cQoquPs2gJzAVP4odssUuvE" />',
-    unsafe_allow_html=True
+# --- Google Analytics / Tag Manager Verification ---
+components.html(
+    """
+    <script async src="https://googletagmanager.com"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    """,
+    height=0,
+    width=0
 )
 
 # --- API Key Setup ---
