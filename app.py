@@ -1,7 +1,6 @@
 import streamlit as st
-from youtube_transcript_api import YouTubeTranscriptApi
 from google import genai
-import streamlit.components.v1 as components
+from google.genai import types
 import re
 import os
 import time
@@ -16,7 +15,7 @@ client = genai.Client(api_key=API_KEY)
 # --- Paid Users Access Codes ---
 VALID_PASSWORDS = ["PRO2026", "VIP999", "LIFETIME10"]
 
-# --- Initialize Session & Read Browser LocalStorage ---
+# --- Initialize Session & Read Browser State ---
 if "usage_count" not in st.session_state:
     st.session_state.usage_count = 0
 if "reset_ts" not in st.session_state:
@@ -42,27 +41,23 @@ if "u" in params and "t" in params:
         pass
 
 # --- Helper Functions ---
-def get_video_id(url):
-    pattern = r"(?:v=|\/)([0-9A-Za-z_-]{11}).*"
-    match = re.search(pattern, url)
-    return match.group(1) if match else None
+def is_valid_youtube_url(url):
+    pattern = r"(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([0-9A-Za-z_-]{11})"
+    return re.search(pattern, url) is not None
 
-def get_transcript(video_id):
-    try:
-        ytt_api = YouTubeTranscriptApi()
-        transcript_list = ytt_api.fetch(video_id)
-        return " ".join([snippet.text for snippet in transcript_list])
-    except Exception:
-        return None
-
-def generate_ai_content(prompt):
-    models_to_try = ["gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"]
+def generate_ai_content(video_url, content_format):
+    models_to_try = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash-lite"]
+    prompt = f"You are an expert content creator. Watch and analyze this YouTube video carefully and create a {content_format}. Write in clear, engaging English."
     last_error = ""
+    
     for model_name in models_to_try:
         try:
             response = client.models.generate_content(
                 model=model_name,
-                contents=prompt
+                contents=[
+                    types.Part.from_uri(file_uri=video_url, mime_type="video/*"),
+                    prompt
+                ]
             )
             return response.text, None
         except Exception as e:
@@ -92,31 +87,22 @@ if st.button("Generate Content ✨"):
         st.error("🚫 Daily limit of 3 free generations reached! Enter a VIP Access Code in the sidebar or purchase Lifetime Access.")
     elif not youtube_url:
         st.warning("⚠️ Please paste a valid YouTube link first!")
+    elif not is_valid_youtube_url(youtube_url):
+        st.error("❌ Invalid YouTube link. Please check the URL and try again.")
     else:
-        video_id = get_video_id(youtube_url)
-        if not video_id:
-            st.error("❌ Invalid YouTube link. Please check the URL and try again.")
-        else:
-            with st.spinner("Analyzing video transcript... Please wait..."):
-                transcript_text = get_transcript(video_id)
-                
-                if not transcript_text:
-                    st.error("❌ Captions/subtitles are disabled for this video, so it cannot be processed. Please try another video.")
-                else:
-                    prompt = f"You are an expert content creator. Based on the following YouTube video transcript, create a {option}. Write in clear, engaging English:\n\n{transcript_text[:15000]}"
-                    
-                    result_text, error_msg = generate_ai_content(prompt)
-                    
-                    if result_text:
-                        if not is_paid_user:
-                            st.session_state.usage_count += 1
-                            # Save count & 24hr timestamp in browser URL state so refresh never resets it
-                            st.query_params["u"] = str(st.session_state.usage_count)
-                            st.query_params["t"] = str(st.session_state.reset_ts)
-                        st.session_state.last_result = result_text
-                        st.success("✅ Generated successfully!")
-                    else:
-                        st.error(f"❌ Service temporarily busy. Please try again in a moment. ({error_msg})")
+        with st.spinner("AI is watching and analyzing the video... Please wait..."):
+            result_text, error_msg = generate_ai_content(youtube_url.strip(), option)
+            
+            if result_text:
+                if not is_paid_user:
+                    st.session_state.usage_count += 1
+                    # Save count & 24hr timestamp in browser URL state so refresh never resets it
+                    st.query_params["u"] = str(st.session_state.usage_count)
+                    st.query_params["t"] = str(st.session_state.reset_ts)
+                st.session_state.last_result = result_text
+                st.success("✅ Generated successfully!")
+            else:
+                st.error(f"❌ Service temporarily busy or video unavailable. Please try another public YouTube video. ({error_msg})")
 
 # Display generated result
 if st.session_state.last_result:
