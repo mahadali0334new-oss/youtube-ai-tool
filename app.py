@@ -1,31 +1,12 @@
 import streamlit as st
-import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 import re
 import os
 import time
 
-# --- Page Configuration & SEO ---
-st.set_page_config(
-    page_title="YouTube AI Content Repurposer - Free Video Summarizer & Blog Generator",
-    page_icon="🎥",
-    layout="centered"
-)
-
-# --- Google Analytics / Tag Manager Verification ---
-components.html(
-    """
-    <script async src="https://googletagmanager.com"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    </script>
-    """,
-    height=0,
-    width=0
-)
+# --- Page Configuration ---
+st.set_page_config(page_title="YouTube AI Content Repurposer", page_icon="🎥", layout="centered")
 
 # --- API Key Setup ---
 API_KEY = os.getenv("GEMINI_API_KEY", "PASTE_YOUR_API_KEY_HERE")
@@ -38,10 +19,11 @@ VALID_PASSWORDS = ["PRO2026", "VIP999", "LIFETIME10"]
 if "usage_count" not in st.session_state:
     st.session_state.usage_count = 0
 if "reset_ts" not in st.session_state:
-    st.session_state.reset_ts = int(time.time()) + 86400
+    st.session_state.reset_ts = int(time.time()) + 86400  # 24 hours in seconds
 if "last_result" not in st.session_state:
     st.session_state.last_result = ""
 
+# Sync from URL query params (persists across F5 refreshes!)
 params = st.query_params
 if "u" in params and "t" in params:
     try:
