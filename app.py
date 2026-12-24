@@ -5,8 +5,18 @@ import re
 import os
 import time
 
-# --- Page Configuration ---
-st.set_page_config(page_title="YouTube AI Content Repurposer", page_icon="🎥", layout="centered")
+# --- Page Configuration & SEO ---
+st.set_page_config(
+    page_title="YouTube AI Content Repurposer - Free Video Summarizer & Blog Generator",
+    page_icon="🎥",
+    layout="centered"
+)
+
+# --- Google Search Console Verification Tag ---
+st.markdown(
+    '<meta name="google-site-verification" content="dFfErMOT9idt8ZFMzRU4cQoquPs2gJzAVP4odssUuvE" />',
+    unsafe_allow_html=True
+)
 
 # --- API Key Setup ---
 API_KEY = os.getenv("GEMINI_API_KEY", "PASTE_YOUR_API_KEY_HERE")
@@ -19,11 +29,10 @@ VALID_PASSWORDS = ["PRO2026", "VIP999", "LIFETIME10"]
 if "usage_count" not in st.session_state:
     st.session_state.usage_count = 0
 if "reset_ts" not in st.session_state:
-    st.session_state.reset_ts = int(time.time()) + 86400  # 24 hours in seconds
+    st.session_state.reset_ts = int(time.time()) + 86400
 if "last_result" not in st.session_state:
     st.session_state.last_result = ""
 
-# Sync from URL query params (persists across F5 refreshes!)
 params = st.query_params
 if "u" in params and "t" in params:
     try:
@@ -33,7 +42,6 @@ if "u" in params and "t" in params:
             st.session_state.usage_count = max(st.session_state.usage_count, saved_u)
             st.session_state.reset_ts = saved_t
         else:
-            # 24 hours passed, reset!
             st.session_state.usage_count = 0
             st.session_state.reset_ts = int(time.time()) + 86400
             st.query_params.clear()
@@ -96,7 +104,6 @@ if st.button("Generate Content ✨"):
             if result_text:
                 if not is_paid_user:
                     st.session_state.usage_count += 1
-                    # Save count & 24hr timestamp in browser URL state so refresh never resets it
                     st.query_params["u"] = str(st.session_state.usage_count)
                     st.query_params["t"] = str(st.session_state.reset_ts)
                 st.session_state.last_result = result_text
